@@ -1,5 +1,25 @@
 # Task Configuration File Specification
 
+## Where task files live
+
+Each component owns the definitions of the tasks that build, test, flash and deploy it,
+under its own directory:
+
+```
+<component>/.artie/tasks/build-tasks/**/*.yaml
+<component>/.artie/tasks/test-tasks/**/*.yaml
+<component>/.artie/tasks/deploy-tasks/**/*.yaml
+<component>/.artie/tasks/flash-tasks/**/*.yaml
+```
+
+Artie Tool discovers them across every component in the workspace, so it does not need to
+know what any component contains - only where its checkout is. Task names are the
+subcommands a user types, so they have to be unique across the whole workspace; two
+components claiming the same name is an error. A task can also be named unambiguously as
+`<component>:<task>`, for example `ardk:artie-base-image`.
+
+## Specification
+
 A task file is a YAML file that conforms to the following specification.
 
 ```yaml
@@ -82,7 +102,7 @@ steps:
     img-base-name: artie-eyebrow-driver
     buildx: true
     platform: linux/arm64
-    dockerfile-dpath: "${REPO_ROOT}/artie-common/drivers/mouth-and-eyebrows"
+    dockerfile-dpath: "${REPO_ROOT}/drivers/mouth-and-eyebrows"
     dockerfile: Dockerfile
     build-context: "."
     dependency-files:
@@ -476,7 +496,7 @@ CLI arguments:
     * *artie-reference*: The set of containers required to run the [reference stack](../../docs/out-of-the-box/deploy-artie-reference-stack.md) workload.
     * *artie-custom*: A custom deployment defined by the user. The name will typically be passed in as an argument
     (see `--release-name` CLI argument above). TODO: Document this option like the others.
-- *chart*: Path to the chart, relative to artietool directory. E.g., `deploy-files/artie-teleop`, OR `${CHART_PATH}`
+- *chart*: Path to the chart, relative to the root of the component that owns this task. E.g., `deploy/artie-base`, OR `${CHART_PATH}`
   to use the path from the CLI argument.
 
 ## Constants
@@ -485,8 +505,17 @@ These values can be used inside of a `${}` in order to signal
 that they should be replaced with something special, usually known
 only at runtime. Here are the available values:
 
-- `REPO_ROOT`: This value will be replaced with the root of the Artie repository.
-- `GIT_TAG`: This value will be replaced with the git hash (short form).
+- `REPO_ROOT`: The root of the component that declares this task. Because a task lives in
+               the component it builds, this lets a task refer to its own files with a
+               plain relative path, and stay correct once that component moves to its own
+               repository.
+- `REPO:<name>`: The root of a *different* component, as in `${REPO:ardk}/firmware/libraries/leds`.
+                 Reaching across a component boundary has to be spelled out this way, so
+                 that every such dependency is visible in the task file rather than implied
+                 by everything happening to sit under one directory. Run
+                 `artie-tool workspace status` to see the component names and where each
+                 one currently resolves to.
+- `GIT_TAG`: The git hash (short form) of the component that declares this task.
 - `DUT`: This value will be replaced with the Docker image under test, for scenarios where a single Docker image is being tested.
 - `CLI`: This value will be replaced with the CLI Docker image,
          for scenarios where a single CLI Docker image is expected.
