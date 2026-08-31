@@ -58,6 +58,11 @@ def _build_class_of_items(args):
         case _:
             raise ValueError(f"{args.module} is invalid for some reason")
 
+    # Scope to the requested components, if any. The full task list is still passed as
+    # the second argument, so cross-component dependencies resolve - and resolve to
+    # images pulled from the registry instead of being rebuilt here.
+    tasks = workspace.filter_tasks_by_component(tasks, getattr(args, "component", None))
+
     return run.run_tasks(args, tasks, build_tasks())
 
 def build(args):

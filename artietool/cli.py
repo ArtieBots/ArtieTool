@@ -91,6 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--workspace", default=None, type=str, help=f"Directory that Artie's repositories are cloned into. Overrides ARTIE_WORKSPACE and the config file. Default: {workspace.DEFAULT_WORKSPACE}")
     group.add_argument("--repo", action='append', default=None, metavar="NAME=PATH", help=f"Use an existing checkout for one component instead of cloning it, as in --repo ardk=~/repos/ArDK. May be given more than once. Known components: {', '.join(workspace.known_repo_names())}")
     group.add_argument("--channel", default=None, type=str, help="Release channel to resolve prebuilt artifacts from. Overrides ARTIE_CHANNEL and the config file.")
+    group.add_argument("--component", action='append', default=None, metavar="NAME", help=f"Only run tasks belonging to this component. May be given more than once. Other components' tasks stay loaded so that dependencies still resolve, and their images are pulled rather than rebuilt - which is how each repository's CI builds only itself. Known components: {', '.join(workspace.known_repo_names())}")
     group.add_argument("--release-file", default=None, type=str, help="Path to a release manifest. Pins every component to the version that manifest names, so a build or deployment reproduces exactly that combination. Generate one with 'artie-tool release manifest'.")
 
     # Parser for build command

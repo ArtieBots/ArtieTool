@@ -402,6 +402,26 @@ def repo_path(name: str, args=None) -> str:
     return config(args).repo_path(name)
 
 
+def filter_tasks_by_component(tasks, components):
+    """
+    Narrow `tasks` to those declared by the named components.
+
+    Used to scope a run to one component while every other component's tasks stay
+    loaded, so that cross-component dependencies still resolve - and resolve to images
+    pulled from the registry rather than rebuilt. That is what lets each repository's
+    pipeline build only itself.
+    """
+    if not components:
+        return tasks
+
+    wanted = {c.strip().lower() for c in components}
+    unknown = wanted - set(known_repo_names())
+    if unknown:
+        raise KeyError(f"Unknown component(s) for --component: {', '.join(sorted(unknown))}. Known: {', '.join(known_repo_names())}")
+
+    return [t for t in tasks if getattr(t, "repo", None) in wanted]
+
+
 def known_repo_names() -> List[str]:
     """
     Return the names of every repository Artie Tool knows how to locate.

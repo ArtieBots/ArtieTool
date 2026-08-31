@@ -1,0 +1,116 @@
+version: 2.1
+
+# Artie Tool builds no images of its own on every push - the only build task it owns is
+# the Yocto image, which takes hours and is run deliberately rather than on every commit.
+#
+# What this pipeline does check is that Artie Tool still works, which for a build tool
+# means: it installs from its declared dependencies, it can discover every component's
+# task definitions, and every one of those definitions still parses. A malformed task
+# file in any component is Artie Tool's problem to surface.
+
+executors:
+  small-ubuntu-executor:
+    machine:
+      image: ubuntu-2404:2026.05.1
+    resource_class: medium
+
+commands:
+  install:
+    steps:
+      - run:
+          name: Install Dependencies
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y python3 python3-pip
+      - run:
+          name: Install Artie Tool
+          # requirements.txt pulls the ArDK libraries from git; this is the same path a
+          # developer follows, so a break here is a break for them too.
+          command: |
+            pip install -r requirements.txt
+
+  fetch_components:
+    steps:
+      - run:
+          name: Fetch Every Component
+          command: |
+            for repo in ArDK ArtieCLI ArtieWorkbench ArtieDaemons Artie00; do
+              git clone --depth 1 --branch main "https://github.com/ArtieBots/$repo.git" "$HOME/$repo"
+            done
+      - run:
+          name: Point the Workspace at Them
+          command: |
+            mkdir -p ~/.artie
+            cat > ~/.artie/config.yaml <<EOF
+            workspace: $HOME
+            repos:
+              ardk:           { path: $HOME/ArDK }
+              artiecli:       { path: $HOME/ArtieCLI }
+              artieworkbench: { path: $HOME/ArtieWorkbench }
+              artiedaemons:   { path: $HOME/ArtieDaemons }
+              artie00:        { path: $HOME/Artie00 }
+              artietool:      { path: $(pwd) }
+            EOF
+            cat ~/.artie/config.yaml
+
+jobs:
+  check-tool:
+    executor: small-ubuntu-executor
+    steps:
+      - checkout
+      - install
+      - run:
+          name: Console Script Works
+          command: |
+            artie-tool workspace status
+      - run:
+          name: Help Renders for Every Command
+          # Task discovery is lazy, so each of these forces a different set of task
+          # definitions to be parsed.
+          command: |
+            for cmd in build test deploy flash install uninstall status get workspace release; do
+              echo "--- artie-tool $cmd --help"
+              artie-tool "$cmd" --help > /dev/null
+            done
+
+  # Every component's task definitions have to parse, and their names have to stay unique
+  # across the workspace, because they are the subcommands users type.
+  check-task-discovery:
+    executor: small-ubuntu-executor
+    steps:
+      - checkout
+      - install
+      - fetch_components
+      - run:
+          name: Discover Every Component's Tasks
+          command: |
+            artie-tool workspace status
+            python3 - <<'PY'
+            from artietool.infrastructure import task_importer as ti
+            total = 0
+            for kind in ti.TASK_KINDS:
+                tasks = ti.discover_tasks(kind)
+                total += len(tasks)
+                by_repo = {}
+                for t in tasks:
+                    by_repo.setdefault(t.repo, []).append(t.name)
+                print(f"{kind:7s}: {len(tasks):3d}")
+                for repo, names in sorted(by_repo.items()):
+                    print(f"         {repo:16s} {len(names):3d}")
+            assert total, "no tasks discovered at all - something is wrong with discovery"
+            PY
+      - run:
+          name: Generate a Release Manifest
+          # Proves the versions of every component resolve and that a coherent manifest
+          # can be produced from them.
+          command: |
+            artie-tool release manifest --release "ci-$CIRCLE_BUILD_NUM" --manifest-out artie-release.yaml
+            cat artie-release.yaml
+      - store_artifacts:
+          path: artie-release.yaml
+
+workflows:
+  artietool-check:
+    jobs:
+      - check-tool
+      - check-task-discovery

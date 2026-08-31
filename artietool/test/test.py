@@ -2,6 +2,7 @@
 All machinery releated to unit testing and whatnot.
 """
 from .. import common
+from .. import workspace
 from .. import docker
 from ..build import build
 from ..infrastructure import artifact
@@ -100,6 +101,10 @@ def _test_class_of_items(args):
     tasks = _combine_hw_tests(tasks)
 
     # Run them and return the results
+    # Scope to the requested components, if any - see build.py for why the full list is
+    # still passed through as the second argument.
+    tasks = workspace.filter_tasks_by_component(tasks, getattr(args, "component", None))
+
     return run.run_tasks(args, tasks, test_tasks() + build.build_tasks())
 
 def _write_results_to_output_folder(args, res: result.TaskResult, dpath):

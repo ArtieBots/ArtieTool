@@ -1,13 +1,18 @@
-# Artie Tool's dependencies now live in pyproject.toml. This file remains as the
-# developer/CI bootstrap, because the ardk libraries are not published to a package
-# index yet and so cannot be resolved by name.
+# Artie Tool's dependencies live in pyproject.toml. This file remains as the developer
+# and CI bootstrap, because the ardk libraries it needs are not published to a package
+# index yet and so cannot be resolved by name alone.
 #
-# Listed in dependency order: artie-tooling needs artie-service-client, which needs
-# artie-util. Once ArDK publishes to PyPI, everything above `-e .` goes away and
-# `pip install artietool` resolves the whole graph by name.
-./ardk/libraries/artie-util
-./ardk/libraries/artie-service-client
-./ardk/libraries/artie-tooling
+# They are pulled straight from ArDK instead. Listed in dependency order for readability:
+# artie-tooling needs artie-service-client, which needs artie-util. Once ArDK publishes
+# to PyPI, everything above `-e .` goes away and `pip install artietool` resolves the
+# whole graph by name.
+#
+# To develop against a local ArDK checkout, install it over the top afterwards:
+#     pip install -e <ArDK>/libraries/artie-util -e <ArDK>/libraries/artie-service-client \
+#                 -e <ArDK>/libraries/artie-tooling
+artie-util @ git+https://github.com/ArtieBots/ArDK.git@main#subdirectory=libraries/artie-util
+artie-service-client @ git+https://github.com/ArtieBots/ArDK.git@main#subdirectory=libraries/artie-service-client
+artie-tooling @ git+https://github.com/ArtieBots/ArDK.git@main#subdirectory=libraries/artie-tooling
 
 # Artie Tool itself, installed editable so that a checkout stays the source of truth.
 -e .

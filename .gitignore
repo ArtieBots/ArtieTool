@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+# Anchored to the repository root on purpose: an unanchored 'build/' also matches
+# artietool/build/ and firmware/*/build/, which hold source, not build output.
+/build/
+/dist/
+.eggs/
+.venv/
+venv/
+env/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+junit-results/
+test-results/
+testlog-*.txt
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker build context staging
+tmp/
+
+# Artie Tool's own run logs
+artie-tool*.txt
+build-artifacts/

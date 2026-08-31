@@ -196,13 +196,17 @@ def _recurse_check_if_cached(args, t: task.Task, all_tasks: List[task.Task]) -> 
         deptasks = [common.find_task_from_name(d.producing_task_name, all_tasks) for d in t.dependencies]
         return all([_recurse_check_if_cached(args, deptask, all_tasks) for deptask in deptasks])
 
-def _remove_tasks_based_on_cache(args, tasks: List[task.Task], all_tasks: List[task.Task]):
+def _remove_tasks_based_on_cache(args, tasks: List[task.Task], all_tasks: List[task.Task], requested=None):
     """
     Remove tasks if they are Build Tasks and if their
     artifacts have already been built AND all of their dependencies
     have also been built, unless --force-build is in `args`.
+
+    `requested` is the set of tasks the caller selected. Under --force-build those are
+    always kept, but a dependency that is already available is still dropped - otherwise
+    building one component would rebuild everything it stands on.
     """
-    if args.force_build:
+    if args.force_build and requested is None:
         common.info("--force-build detected. Skipping cache checks.")
         return tasks
     elif getattr(args, 'manifests_only', False):
@@ -213,6 +217,11 @@ def _remove_tasks_based_on_cache(args, tasks: List[task.Task], all_tasks: List[t
 
     ret = []
     for t in tasks:
+        if args.force_build and id(t) in (requested or set()):
+            common.info(f"Task {t.name} was explicitly requested and --force-build was given. Rebuilding.")
+            ret.append(t)
+            continue
+
         if _recurse_check_if_cached(args, t, all_tasks):
             common.info(f"Task {t.name} cached. No need to re-run. Use --force-build to override.")
         else:
@@ -229,12 +238,16 @@ def _fill_artifacts(args, tasks: List[task.Task]):
         t.fill_artifacts_at_runtime(args)
     return tasks
 
-def _mark_tasks_as_cached(args, tasks: List[task.Task]) -> List[task.Task]:
+def _mark_tasks_as_cached(args, tasks: List[task.Task], requested=None) -> List[task.Task]:
     """
     Ask each task to mark its artifacts as built if they are already built,
     unless --force-build has been passed.
+
+    Under --force-build, the tasks the caller selected are deliberately left unmarked so
+    that they rebuild, while their dependencies are still checked - which is what lets a
+    dependency be pulled from the registry instead of rebuilt.
     """
-    if args.force_build:
+    if args.force_build and requested is None:
         return tasks
 
     if getattr(args, 'manifests_only', False):
@@ -244,6 +257,8 @@ def _mark_tasks_as_cached(args, tasks: List[task.Task]) -> List[task.Task]:
 
     common.info("Checking which tasks are cached...")
     for t in tasks:
+        if args.force_build and id(t) in (requested or set()):
+            continue
         t.mark_if_cached(args)
     return tasks
 
@@ -261,14 +276,20 @@ def run_tasks(args, tasks: List[task.Task], all_tasks: List[task.Task]):
     # ask all tasks to fill their artifacts
     all_tasks = _fill_artifacts(args, all_tasks)
 
+    # Remember what the caller actually asked for, before dependencies are pulled in.
+    # --force-build applies to these and not to their dependencies: a pipeline that
+    # rebuilds its own component should still take everything upstream from the registry
+    # rather than rebuilding the world.
+    requested = {id(t) for t in tasks}
+
     # add dependency tasks
     tasks = _update_tasks_based_on_dependencies(args, tasks, all_tasks)
 
     # check each item for cached
-    tasks = _mark_tasks_as_cached(args, tasks)
+    tasks = _mark_tasks_as_cached(args, tasks, requested)
 
     # remove tasks if they are cached AND all of their dependencies are cached
-    tasks = _remove_tasks_based_on_cache(args, tasks, all_tasks)
+    tasks = _remove_tasks_based_on_cache(args, tasks, all_tasks, requested)
 
     if not tasks:
         common.info("Nothing to do.")
