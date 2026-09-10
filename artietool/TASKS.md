@@ -295,9 +295,11 @@ A sanity test job looks like this:
 ### Pytest Test Job
 
 A pytest test job runs a whole test suite once inside a Docker container and then checks that container's
-output for each individual test's pass/fail status. Despite the name, the suite doesn't have to be a pytest
-suite - anything that runs the tests and prints a recognizable line per test works, such as `ctest -V` over a
-Unity suite (see [artie-can-unit-tests](./test-tasks/libraries/artie-can-unit-tests.yaml)):
+output for each individual test's pass/fail status
+(see [artie-can-python-unit-tests](./test-tasks/libraries/artie-can-python-unit-tests.yaml)). Despite the
+name, the suite doesn't have to be a pytest suite - anything that runs the tests and prints a recognizable
+line per test works, such as `ctest -V` over a Unity suite
+(see [artie-can-unit-tests](./test-tasks/libraries/artie-can-unit-tests.yaml)):
 
 - *job*: single-container-pytest-suite; this runs the suite once inside a Docker container,
          then checks the container's output for each individual test result. Each test is tracked separately in the final test report.
@@ -361,7 +363,7 @@ steps:
 
 - *job*: docker-compose-test-suite; this runs a Docker compose file, then for each test, runs a CLI Docker image with a given command and
          checks the output in whichever containers as specified.
-- *compose-fname*: The name of the Docker compose file. All files should be found in the `compose-files` directory.
+- *compose-fname*: The name of the Docker compose file, found in the `.artie/compose-files/` directory of the component that owns this task - the same rule as task definitions and Helm charts.
 - *compose-docker-image-variables*: A list of the form *VALUE-TO-REPLACE-IN-FILE*: `dependency` or hard-coded value.
 - *cli-image*: As [above](#unit-test-job).
 - *steps*:

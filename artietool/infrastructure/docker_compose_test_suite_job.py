@@ -18,7 +18,9 @@ class DockerComposeTestSuiteJob(test_job.TestJob):
         self.compose_fname = compose_fname
         self.compose_variables = compose_docker_image_variables  # List of (key, value) pairs; gets transformed into dict[str: str] when setup() is called
         # Compose files ship inside the artietool package as package data.
-        self.compose_dpath = os.path.join(common.package_root(), "compose-files")
+        # Resolved at import time, while the owning component is known; the job itself
+        # runs later, out of that context.
+        self.compose_dpath = os.path.join(workspace.current_repo_root(), ".artie", "compose-files")
         self.docker_network_name = docker_network_name
         self.project_name = os.path.splitext(self.compose_fname)[0].replace('.', '-')
         self._dut_pids = {}

@@ -33,19 +33,11 @@ _BUILDX_DRIVER = None
 # Cached result of the Docker server's architecture (per process)
 _HOST_ARCH = None
 
-# Splits a fully-qualified Docker image name into registry/namespace, image and tag.
-#
-# The leading component is only treated as a registry or namespace when it is followed by
-# a '/'. Anchoring on the slash matters: without it, a name such as
-# 'artie-eyebrows:659e7a9' parses as repository 'artie-eyebrows:659' - reading the start of
-# a git short hash as a registry port - leaving image 'e7a9' and no tag at all. That only
-# bites locally built images, because CI always passes --docker-repo and so always has a
-# real '<repo>/' prefix, which is why it went unnoticed.
-_IMAGE_NAME_PATTERN = re.compile(
-    r"^(?:(?P<repository>[\w.\-_]+(?::\d+)?)/)?"
-    r"(?P<image>[a-z0-9.\-_]+(?:/[a-z0-9.\-_]+)*)"
-    r"(?::(?P<tag>[\w.\-_]{1,127}))?$"
-)
+# Character-level validation for the pieces of a Docker image reference. These only
+# validate a piece that parse_docker_image_name() has already split out positionally.
+_DOCKER_REPO_PATTERN = re.compile(r"^[\w.\-]+(?::\d+)?(?:/[\w.\-]+)*$")
+_DOCKER_IMAGE_PATTERN = re.compile(r"^[a-z0-9.\-_]+$")
+_DOCKER_TAG_PATTERN = re.compile(r"^[\w.\-]{1,127}$")
 
 class DockerImageName:
     def __init__(self, repo: str, name: str, tag: str) -> None:
@@ -304,6 +296,19 @@ def get_local_image_architecture(image_name: str|DockerImageName) -> str:
     p = subprocess.run(["docker", "image", "inspect", str(image_name), "--format", "{{.Architecture}}"], capture_output=True, encoding='utf-8')
     return p.stdout.strip() if p.returncode == 0 else ""
 
+def tag_docker_image(source: str|DockerImageName, target: str|DockerImageName):
+    """
+    Add `target` as an additional local tag for the image `source`, which must already
+    be present in the local image store.
+    """
+    cmd = ["docker", "tag", str(source), str(target)]
+    common.info(f"Running command: {' '.join(cmd)}")
+    p = subprocess.run(cmd, capture_output=True, encoding='utf-8')
+    if p.returncode != 0:
+        msg = f"Failed to tag {source} as {target}: {p.stderr.strip()}"
+        common.error(msg)
+        raise RuntimeError(msg)
+
 def check_and_pull_if_docker_image_exists(args, imgname: DockerImageName) -> bool:
     """
     Returns whether the given Docker image exists and pulls it if it exists remotely and can be pulled.
@@ -363,23 +368,35 @@ def parse_docker_image_name(fully_qualified_name: str):
 
     construct_docker_image_name on the other hand, takes the constituent pieces already parsed,
     infers ones that aren't given, and returns the DockerImageName object from these pieces.
+
+    The returned repo keeps its trailing '/' (like construct_docker_image_name produces),
+    so that repo + name + ':' + tag reassembles into what was passed in.
     """
-    o = _IMAGE_NAME_PATTERN.match(fully_qualified_name)
-    if not o:
+    remaining = str(fully_qualified_name).strip()
+
+    # Split the tag off first. Only a ':' in the final path component introduces a tag;
+    # an earlier one is a registry port ('artiehub:5000/artie-api-server'). Splitting
+    # positionally rather than with one big regex avoids the alternatives in the pattern
+    # backtracking into a wrong-but-matching parse.
+    tag = ""
+    colon_idx = remaining.rfind(':')
+    if colon_idx > remaining.rfind('/'):
+        remaining, tag = remaining[:colon_idx], remaining[colon_idx + 1:]
+
+    # What's left is the repo prefix (if any) plus the image name, which is the last
+    # path component.
+    slash_idx = remaining.rfind('/')
+    repo, image = (remaining[:slash_idx + 1], remaining[slash_idx + 1:]) if slash_idx >= 0 else ("", remaining)
+
+    valid = bool(_DOCKER_IMAGE_PATTERN.match(image))
+    if repo:
+        valid = valid and bool(_DOCKER_REPO_PATTERN.match(repo.rstrip('/')))
+    if tag:
+        valid = valid and bool(_DOCKER_TAG_PATTERN.match(tag))
+    if not valid:
         errmsg = f"Could not understand the given string as a Docker image ID: {fully_qualified_name}"
         common.error(errmsg)
         raise ValueError(errmsg)
-
-    # A group that did not participate in the match is None, not absent, so groupdict().get()
-    # with a default would still hand back None. Normalise explicitly instead.
-    repo = o.group('repository') or ""
-    image = o.group('image') or ""
-    tag = o.group('tag') or ""
-
-    # DockerImageName concatenates repo and name with no separator of its own, so the
-    # trailing slash belongs to the repo - as construct_docker_image_name also does.
-    if repo:
-        repo += "/"
 
     return DockerImageName(repo, image, tag)
 

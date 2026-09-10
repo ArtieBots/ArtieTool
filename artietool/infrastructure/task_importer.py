@@ -558,7 +558,10 @@ def _import_compose_network_name(compose_fname: str) -> str:
     """
     Determine the name of the Docker compose network based on the information in the compose file.
     """
-    compose_dpath = os.path.join(common.package_root(), "compose-files")
+    # Compose files belong to the component whose tests use them, alongside that
+    # component's task definitions - the same rule as Helm charts. Artie Tool does not
+    # own any of them.
+    compose_dpath = os.path.join(workspace.current_repo_root(), ".artie", "compose-files")
     compose_fpath = os.path.join(compose_dpath, compose_fname)
     with open(compose_fpath, 'r') as f:
         compose_config = yaml.load(f, yaml.FullLoader)
