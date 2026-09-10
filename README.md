@@ -17,8 +17,6 @@ See [TASKS.md](./artietool/TASKS.md) for the task definition format.
 
 ## About Artie
 
-Artie is an open source developmental robotics platform. The documentation,
-the getting started guide and the architecture overview live in the main
+The Artie Project is an open source developmental robotics platform, research effort, and reference robot.
+The documentation, the getting started guide, and the architecture overview live in the main
 repository: https://github.com/ArtieBots/Artie
-
-This repository was split out of that one; its history is preserved.

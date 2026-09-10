@@ -1,18 +1,15 @@
 """
 Workspace resolution for Artie Tool.
 
-Artie's components are moving out of this monorepo into separate repositories - ArDK,
-ArtieCLI, ArtieWorkbench, ArtieDaemons, Artie00 - so Artie Tool can no longer assume that
-everything it builds lives underneath its own checkout. This module owns the one thing
-that assumption was built on: the mapping from a component name to the directory holding
-that component's source.
+(TODO: This file talks an awful lot about the old monorepo, which is not of interest to
+anyone now that it is gone.)
 
 Configuration is resolved in this order, highest priority first:
 
     1. command line arguments  (--workspace, --repo <name>=<path>, --channel)
     2. environment variables   (ARTIE_WORKSPACE, ARTIE_REPO_<NAME>, ARTIE_CHANNEL)
     3. a config file           (~/.artie/config.yaml, or $ARTIE_CONFIG)
-    4. built-in defaults       (this monorepo's subdirectories)
+    4. built-in defaults       (this monorepo's subdirectories)  # TODO: Remove me
 
 The built-in defaults deliberately point at this repository's own subdirectories, so that
 everything keeps working while the components are still here. As each component moves to

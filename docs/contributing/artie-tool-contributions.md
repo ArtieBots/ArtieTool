@@ -1,13 +1,13 @@
 # Artie Tool Contribution Guide
 
-[Back to Artie CLI Contributions](./artie-cli-contributions.md) | [Forward to Artie Workbench Contributions](./artie-workbench-contributions.md)
+[Back to Artie CLI Contributions](https://github.com/ArtieBots/ArtieCLI/blob/main/docs/contributing/artie-cli-contributions.md) | [Forward to Artie Workbench Contributions](https://github.com/ArtieBots/ArtieWorkbench/blob/main/docs/contributing/artie-workbench-contributions.md)
 
 This document provides guidelines and best practices for contributing changes
 to Artie Tool.
 
 ## Overview of Artie Tool
 
-For a good overview of Artie Tool, see [the Setting up your Development Environment Guide](./development-environment.md#working-with-artie-tool).
+For a good overview of Artie Tool, see [the Setting up your Development Environment Guide](https://github.com/ArtieBots/Artie/blob/main/docs/contributing/development-environment.md#working-with-artie-tool).
 
 There are two types of updates you might do to Artie Tool:
 
@@ -22,8 +22,8 @@ Updating or adding new tasks, on the other hand, is a frequent part of
 normal development with Artie. To update Artie Tool to be able
 to build something new, flash something new, test something new,
 or deploy something new, you will need to create or update a task file.
-See the appropriate section of [the Setting up your Development Environment Guide](./development-environment.md#working-with-artie-tool)
-and the [Artie Tool Task Specification](../../framework/artietool/TASKS.md) for understanding how to do this.
+See the appropriate section of [the Setting up your Development Environment Guide](https://github.com/ArtieBots/Artie/blob/main/docs/contributing/development-environment.md#working-with-artie-tool)
+and the [Artie Tool Task Specification](../../artietool/TASKS.md) for understanding how to do this.
 
 ## How Artie Tool Works
 
@@ -80,4 +80,4 @@ lives in `framework/artie-tool.py`.
 Each task type is a class and lives inside `framework/artietool/infrastructure/task.py`. Each type of job is
 also a class and lives inside `framework/artietool/infrastructure/*_job.py`.
 
-[Back to Artie CLI Contributions](./artie-cli-contributions.md) | [Forward to Artie Workbench Contributions](./artie-workbench-contributions.md)
+[Back to Artie CLI Contributions](https://github.com/ArtieBots/ArtieCLI/blob/main/docs/contributing/artie-cli-contributions.md) | [Forward to Artie Workbench Contributions](https://github.com/ArtieBots/ArtieWorkbench/blob/main/docs/contributing/artie-workbench-contributions.md)

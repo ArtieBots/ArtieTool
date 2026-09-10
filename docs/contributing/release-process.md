@@ -1,6 +1,6 @@
 # Release Process
 
-[Back to Contributing](../../CONTRIBUTING.md) | [Forward to Development Process](./pull-request-process.md)
+[Back to Contributing](https://github.com/ArtieBots/Artie/blob/main/CONTRIBUTING.md) | [Forward to Pull Request Process](https://github.com/ArtieBots/Artie/blob/main/docs/contributing/pull-request-process.md)
 
 This document describes the release process for Artie.
 
@@ -61,4 +61,4 @@ A release contains the following components:
     - Tag the merge commit with the release name (e.g., `Artie-Aardvark`).
 
 
-[Back to Contributing](../../CONTRIBUTING.md) | [Forward to Development Process](./pull-request-process.md)
+[Back to Contributing](https://github.com/ArtieBots/Artie/blob/main/CONTRIBUTING.md) | [Forward to Pull Request Process](https://github.com/ArtieBots/Artie/blob/main/docs/contributing/pull-request-process.md)
