@@ -25,6 +25,7 @@ from typing import Tuple
 import glob
 import os
 import re
+import sys
 import yaml
 
 @unique
@@ -747,7 +748,7 @@ def _import_task(fpath: str) -> task.Task:
         if task_config is None:
             # An empty YAML file is a placeholder for a task that hasn't been written yet.
             # Skip it rather than taking down every other task with it.
-            print(f"Skipping {fpath}: file is empty.")
+            print(f"Skipping {fpath}: file is empty.", file=sys.stderr)
             return None
 
         _validate_dict(task_config, 'type')
@@ -768,23 +769,48 @@ def _import_task(fpath: str) -> task.Task:
             case _:
                 raise ValueError(f"Unrecognized 'type' value in {fpath}: {task_type}")
     except Exception as e:
-        print(f"Cannot import {fpath}: {e}")
+        # stderr, so that a command producing --json or --yaml on stdout stays parseable.
+        print(f"Cannot import {fpath}: {e}", file=sys.stderr)
         raise e
 
-def import_tasks(dpath: str, repo: str = None) -> List[task.Task]:
+# Set to 1 to make a task definition that fails to load an error rather than a warning.
+# CI sets it: there, a broken task file is exactly what should fail the build.
+STRICT_TASKS_ENV_VAR = "ARTIE_STRICT_TASKS"
+
+def _strict_task_loading() -> bool:
+    return os.environ.get(STRICT_TASKS_ENV_VAR, "").strip().lower() in ("1", "true", "yes", "on")
+
+def import_tasks(dpath: str, repo: str = None, strict: bool = None) -> List[task.Task]:
     """
     Import all tasks that we find in the given directory, recursively
     and return them as a list of `Task` subclasses.
 
     `repo`, if given, names the component that owns these definitions. It is recorded on
     each Task and makes ${REPO_ROOT} inside them resolve to that component's checkout.
+
+    A definition that cannot be loaded is skipped with a warning, unless `strict` (by
+    default, the ARTIE_STRICT_TASKS environment variable) says to raise. Skipping is the
+    right default for a user: Artie Tool from a package index and a workspace synced at
+    some other time do not always agree, and one task that no longer loads should not
+    take every other command - `--help` included - down with it.
     """
+    if strict is None:
+        strict = _strict_task_loading()
+
     fpaths = glob.glob(os.path.join(dpath, "**", "*.yaml"), recursive=True)
     task_to_yaml_dict = {}
     tasks = []
+    skipped = 0
     with workspace.importing_repo(repo):
         for fpath in fpaths:
-            t = _import_task(fpath)
+            try:
+                t = _import_task(fpath)
+            except Exception:
+                if strict:
+                    raise
+                skipped += 1
+                continue
+
             if t is None:
                 continue
             elif t.name in task_to_yaml_dict:
@@ -793,6 +819,15 @@ def import_tasks(dpath: str, repo: str = None) -> List[task.Task]:
                 t.repo = repo
                 task_to_yaml_dict[t.name] = fpath
                 tasks.append(t)
+
+    if skipped:
+        where = f"'{repo}'" if repo else dpath
+        print(
+            f"Warning: skipped {skipped} task definition(s) in {where} that could not be loaded (see above). "
+            f"If that checkout is out of date, 'artie-tool workspace sync' may fix it. "
+            f"Set {STRICT_TASKS_ENV_VAR}=1 to make this an error.",
+            file=sys.stderr,
+        )
     return tasks
 
 # The kinds of task Artie Tool understands. Each maps to a '<kind>-tasks' directory.

@@ -77,6 +77,10 @@ jobs:
   # across the workspace, because they are the subcommands users type.
   check-task-discovery:
     executor: small-ubuntu-executor
+    environment:
+      # Outside CI, a task definition that fails to load is skipped with a warning. Here it
+      # is exactly what this job exists to catch.
+      ARTIE_STRICT_TASKS: "1"
     steps:
       - checkout
       - install

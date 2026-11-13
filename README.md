@@ -13,7 +13,8 @@ artie-tool workspace sync     # clone or fetch them
 artie-tool build all
 ```
 
-See [TASKS.md](./artietool/TASKS.md) for the task definition format.
+See [TASKS.md](https://github.com/ArtieBots/ArtieTool/blob/main/artietool/TASKS.md) for the task definition format, and the
+[docs](https://github.com/ArtieBots/ArtieTool/tree/main/docs) for contributing to Artie Tool itself.
 
 ## About Artie
 
