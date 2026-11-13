@@ -1,46 +1,53 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "artietool"
-readme = "artietool/README.md"
-version = "0.0.1"
-requires-python = ">=3.10"
-license = { text = "MIT" }
+# The version is the VERSION file at this repository's root, which is also what Artie Tool
+# itself reports as this component's version - one number, one place.
+dynamic = ["version"]
 description = "Build system, test harness, and release pipeline for the Artie robotics platform."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Max Strange" }]
+keywords = ["artie", "robotics", "developmental-robotics", "kubernetes", "build-tool"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Build Tools",
+]
 dependencies = [
     "docker>=7.1.0",
     "requests",
-    "rpyc==6.0.1",
+    "rpyc>=6.0,<7",
     "pyyaml",
+    # Still held at 28, the last kubernetes client to cap urllib3 below 2 (29 onwards
+    # accepts any urllib3 >= 1.24.2). ArtieCLI's urllib3<2 exists only to match this, so the
+    # two can be loosened together once kube.py has been tried against a newer client.
     "kubernetes==28.*",
     "fabric",
-    # Was the relative path dependency './ardk/libraries/artie-tooling' in
-    # requirements.txt. Declared by name so that Artie Tool can be installed from
-    # outside a checkout of the Artie repo.
     "artie-tooling>=0.0.1",
 ]
 
 [project.scripts]
 artie-tool = "artietool.cli:main"
 
-[tool.setuptools.packages.find]
-# framework/ also holds ardk/, cli/, workbench/ and daemons/, which are separate
-# distributions. Only ship Artie Tool's own packages from here.
-include = ["artietool*"]
+[project.urls]
+Homepage = "https://github.com/ArtieBots/Artie"
+Documentation = "https://github.com/ArtieBots/ArtieTool/tree/main/docs"
+Source = "https://github.com/ArtieBots/ArtieTool"
+Issues = "https://github.com/ArtieBots/ArtieTool/issues"
 
-[tool.setuptools.package-data]
-# Task definitions, Helm charts and compose files are data, not importable modules,
-# but Artie Tool reads them at runtime so they have to ship with the wheel.
-artietool = [
-    "tasks/**/*.yaml",
-    "tasks/**/*.md",
-    "compose-files/**/*.yaml",
-    "compose-files/**/*.py",
-    "deploy-files/**/*.yaml",
-    "deploy-files/**/*.md",
-    "deploy-files/**/*.txt",
-    "deploy-files/**/.helmignore",
-    "deploy-files/**/.gitignore",
-]
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
+
+[tool.setuptools.packages.find]
+include = ["artietool*"]
