@@ -141,7 +141,7 @@ Derived from the commands the tool exposes and the workflows it supports:
   [`pyproject.toml`](../pyproject.toml), pointing at `artietool.cli:main`. This is the
   supported invocation.
 - **`artie-tool.py`** - a thin compatibility shim at the repo root that just calls
-  `artietool.cli.main`, kept so existing CI jobs and muscle memory keep working.
+  `artietool.cli.main`, kept so older scripts that run `python artie-tool.py` keep working.
   TODO: We should probably remove this and update the repo.
 
 ### 3.3 `main()` sequence
@@ -177,7 +177,6 @@ class RepoSpec:
     url: Optional[str]              # clone URL for when there is no local checkout
     ref: str = "main"               # branch or tag
     path: Optional[str] = None      # explicit local checkout — a development override
-    monorepo_subdir: Optional[str]  # subdir of the old monorepo, used only while it exists; TODO: remove
 ```
 
 `_KNOWN_REPOS` lists the six components and their `ArtieBots` clone URLs. Names are kept
@@ -191,7 +190,7 @@ lowercase and hyphen-free so they are easy to spell in `${REPO:<name>}` and in
 1. **Command line** - `--workspace`, `--repo <name>=<path>` (repeatable), `--channel`
 2. **Environment** - `ARTIE_WORKSPACE`, `ARTIE_CHANNEL`, `ARTIE_REPO_<NAME>`
 3. **Config file** - `~/.artie/config.yaml`, or `$ARTIE_CONFIG`
-4. **Built-in defaults** - the monorepo's own subdirectories ; TODO: Remove
+4. **Built-in defaults** - each component is a clone at `<workspace>/<name>`
 
 The resolved `Config` is cached per process (`_CACHED`). Because Artie Tool spawns task
 processes that do **not** inherit module state (see §6.4), `workspace.initialize(args)`
@@ -213,8 +212,7 @@ repos:
 `Config.repo_path(name)`:
 
 1. An explicit `path` - a **development override**.
-2. The component's `monorepo_subdir`, *if that directory exists* - the transitional case.  TODO: Remove me
-3. Otherwise `<workspace>/<name>` - a clone managed by `workspace sync`.
+2. Otherwise `<workspace>/<name>` - a clone managed by `workspace sync`.
 
 A development override is sacrosanct: `workspace sync` will never clone over it, fetch it,
 or check anything out in it.
@@ -225,8 +223,8 @@ or check anything out in it.
   directory exists, whether it is a git checkout, its `HEAD`, whether it is dirty, and
   whether it is a dev override.
 - **`workspace sync [names...] [--dry-run]`** - clone missing components, or fetch and
-  check out `ref` for existing ones. Skips dev overrides and still-in-monorepo
-  components. Refuses to touch a non-git directory that is in the way.
+  check out `ref` for existing ones. Skips dev overrides. Refuses to touch a non-git
+  directory that is in the way.
 
 ### 4.5 Component versions
 
@@ -241,9 +239,8 @@ or check anything out in it.
 
 ### 4.6 Artifact root
 
-`artifacts_root()` is the monorepo root when this is still a monorepo checkout (TODO: remove), and the
-workspace directory otherwise - the one place all separately-cloned components have in
-common. `build-artifacts/`, `test-results/` and `tmp/` hang off it.
+`artifacts_root()` is the workspace directory - the one place all the separately-cloned
+components have in common. `build-artifacts/`, `test-results/` and `tmp/` hang off it.
 
 ## 5. The task engine
 
