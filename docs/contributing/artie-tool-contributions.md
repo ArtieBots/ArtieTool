@@ -74,10 +74,35 @@ In detail, here is how it works:
 
 ## Source Code
 
-Artie Tool's source code lives in `framework/artietool`, though (for historical reasons) its main file
-lives in `framework/artie-tool.py`.
+Artie Tool's source code is the `artietool` package at the root of
+[the ArtieTool repository](https://github.com/ArtieBots/ArtieTool). Its entry point is
+`main()` in `artietool/cli.py`, which `pip install` exposes as the `artie-tool` command.
+The `artie-tool.py` at the repository root is only a compatibility shim that calls the same
+`main()`, kept so that older scripts that run `python artie-tool.py` keep working; use
+`artie-tool` in anything new.
 
-Each task type is a class and lives inside `framework/artietool/infrastructure/task.py`. Each type of job is
-also a class and lives inside `framework/artietool/infrastructure/*_job.py`.
+Inside the package:
+
+* `cli.py` builds the top-level argument parser and calls each subcommand's `fill_subparser()`.
+* One subpackage per subcommand: `build/`, `deploy/`, `flash/`, `get/`, `install/` (which also holds
+  `uninstall`), `release/`, `status/` and `test/`. The `workspace` subcommand is in `workspacecmd.py`.
+* `workspace.py` resolves where each component's checkout is (see
+  [the Setting up your Development Environment Guide](https://github.com/ArtieBots/Artie/blob/main/docs/contributing/development-environment.md#working-with-artie-tool))
+  and what version each component is.
+* `infrastructure/` is the task machinery:
+    * `task.py` - each task type is a class here.
+    * `*_job.py` - each job type is a class in its own module, deriving from `job.Job` in `job.py`
+      (test jobs by way of `test_job.TestJob`).
+    * `artifact.py` and `dependency.py` - what tasks produce and how they depend on each other.
+    * `task_importer.py` - finds and parses the task definition files.
+    * `run.py` - `run_tasks()`, described above.
+* `common.py`, `docker.py` and `kube.py` - shared helpers, and wrappers around Docker and
+  the Kubernetes API.
+
+The task definitions themselves are not in this package. Each component keeps its own, in
+`.artie/tasks/<kind>-tasks/` in its repository (for example, ArDK's build tasks are in
+`ArDK/.artie/tasks/build-tasks/`), and Artie Tool discovers them across the workspace at
+runtime. The few tasks that belong to Artie Tool itself, such as building and flashing the Yocto images,
+are in this repository's own `.artie/tasks/`.
 
 [Back to Artie CLI Contributions](https://github.com/ArtieBots/ArtieCLI/blob/main/docs/contributing/artie-cli-contributions.md) | [Forward to Artie Workbench Contributions](https://github.com/ArtieBots/ArtieWorkbench/blob/main/docs/contributing/artie-workbench-contributions.md)

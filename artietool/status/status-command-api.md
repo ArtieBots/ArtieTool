@@ -38,7 +38,7 @@ All JSON responses follow this general structure:
 
 ### List Nodes
 
-Command: `artie-tool.py status nodes --list --json`
+Command: `artie-tool status nodes --list --json`
 
 ```json
 {
@@ -65,7 +65,7 @@ Command: `artie-tool.py status nodes --list --json`
 
 ### Node Status (Single)
 
-Command: `artie-tool.py status nodes --node controller-node-Artie-001 --json`
+Command: `artie-tool status nodes --node controller-node-Artie-001 --json`
 
 ```json
 {
@@ -94,7 +94,7 @@ Command: `artie-tool.py status nodes --node controller-node-Artie-001 --json`
 
 ### Node Status (All)
 
-Command: `artie-tool.py status nodes --json`
+Command: `artie-tool status nodes --json`
 
 ```json
 {
@@ -132,7 +132,7 @@ Command: `artie-tool.py status nodes --json`
 
 ### List Pods
 
-Command: `artie-tool.py status pods --list --json`
+Command: `artie-tool status pods --list --json`
 
 ```json
 {
@@ -157,7 +157,7 @@ Command: `artie-tool.py status pods --list --json`
 
 ### Pod Status (Single)
 
-Command: `artie-tool.py status pods --pod artie-api-server-artie-001-5d7c8f9b-xz4k2 --json`
+Command: `artie-tool status pods --pod artie-api-server-artie-001-5d7c8f9b-xz4k2 --json`
 
 ```json
 {
@@ -190,7 +190,7 @@ Command: `artie-tool.py status pods --pod artie-api-server-artie-001-5d7c8f9b-xz
 
 ### Pod Status (All)
 
-Command: `artie-tool.py status pods --json`
+Command: `artie-tool status pods --json`
 
 Returns array of all pods with full status details (similar to single pod format).
 
@@ -198,7 +198,7 @@ Returns array of all pods with full status details (similar to single pod format
 
 ### List MCUs
 
-Command: `artie-tool.py status mcus --list --json`
+Command: `artie-tool status mcus --list --json`
 
 ```json
 {
@@ -225,7 +225,7 @@ Command: `artie-tool.py status mcus --list --json`
 
 ### MCU Status (Single)
 
-Command: `artie-tool.py status mcus --mcu eyebrow-left --json`
+Command: `artie-tool status mcus --mcu eyebrow-left --json`
 
 ```json
 {
@@ -252,7 +252,7 @@ Command: `artie-tool.py status mcus --mcu eyebrow-left --json`
 
 ### MCU Status (All)
 
-Command: `artie-tool.py status mcus --json`
+Command: `artie-tool status mcus --json`
 
 Returns array of all MCUs with full status details (similar to single MCU format).
 
@@ -260,7 +260,7 @@ Returns array of all MCUs with full status details (similar to single MCU format
 
 ### List Actuators
 
-Command: `artie-tool.py status actuators --list --json`
+Command: `artie-tool status actuators --list --json`
 
 ```json
 {
@@ -289,7 +289,7 @@ Command: `artie-tool.py status actuators --list --json`
 
 ### Actuator Status (Single)
 
-Command: `artie-tool.py status actuators --actuator eyebrow-left --json`
+Command: `artie-tool status actuators --actuator eyebrow-left --json`
 
 ```json
 {
@@ -317,7 +317,7 @@ Command: `artie-tool.py status actuators --actuator eyebrow-left --json`
 
 ### Actuator Status (All)
 
-Command: `artie-tool.py status actuators --json`
+Command: `artie-tool status actuators --json`
 
 Returns array of all actuators with full status details (similar to single actuator format).
 
@@ -325,7 +325,7 @@ Returns array of all actuators with full status details (similar to single actua
 
 ### List Sensors
 
-Command: `artie-tool.py status sensors --list --json`
+Command: `artie-tool status sensors --list --json`
 
 ```json
 {
@@ -354,7 +354,7 @@ Command: `artie-tool.py status sensors --list --json`
 
 ### Sensor Status (Single)
 
-Command: `artie-tool.py status sensors --sensor eye-left --json`
+Command: `artie-tool status sensors --sensor eye-left --json`
 
 ```json
 {
@@ -382,7 +382,7 @@ Command: `artie-tool.py status sensors --sensor eye-left --json`
 
 ### Sensor Status (All)
 
-Command: `artie-tool.py status sensors --json`
+Command: `artie-tool status sensors --json`
 
 Returns array of all sensors with full status details (similar to single sensor format).
 
