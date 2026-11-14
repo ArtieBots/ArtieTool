@@ -11,6 +11,11 @@
 - `artietool/deploy/` - deployment logic using Helm.
 - `artietool/TASKS.md` - declarative task definitions used by the CLI.
 
+## Releasing
+
+- Releases reach PyPI only through CI: push a tag `v<version>` matching `VERSION`. See
+  https://github.com/ArtieBots/ArDK/blob/main/docs/contributing/publishing-to-pypi.md. Never upload by hand.
+
 ## Typical CLI Commands
 
 ```bash
