@@ -78,14 +78,22 @@ Artie Tool's source code is the `artietool` package at the root of
 [the ArtieTool repository](https://github.com/ArtieBots/ArtieTool). Its entry point is
 `main()` in `artietool/cli.py`, which `pip install` exposes as the `artie-tool` command.
 The `artie-tool.py` at the repository root is only a compatibility shim that calls the same
-`main()`, kept so that older scripts that run `python artie-tool.py` keep working; use
+`main()`, kept so that older scripts that run `python artie-tool.py` keep working. Please use
 `artie-tool` in anything new.
 
 Inside the package:
 
 * `cli.py` builds the top-level argument parser and calls each subcommand's `fill_subparser()`.
-* One subpackage per subcommand: `build/`, `deploy/`, `flash/`, `get/`, `install/` (which also holds
-  `uninstall`), `release/`, `status/` and `test/`. The `workspace` subcommand is in `workspacecmd.py`.
+* There is one subpackage per subcommand:
+   - `build/`
+   - `deploy/`
+   - `flash/`
+   - `get/`
+   - `install/` (which also holds `uninstall`)
+   - `release/`
+   - `status/`
+   - `test/`
+   - The `workspace` subcommand is in `workspacecmd.py`.
 * `workspace.py` resolves where each component's checkout is (see
   [the Setting up your Development Environment Guide](https://github.com/ArtieBots/Artie/blob/main/docs/contributing/development-environment.md#working-with-artie-tool))
   and what version each component is.
