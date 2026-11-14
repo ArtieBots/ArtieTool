@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "artietool"
 # The version is the VERSION file at this repository's root, which is also what Artie Tool
-# itself reports as this component's version - one number, one place.
+# itself reports as this component's version.
 dynamic = ["version"]
 description = "Build system, test harness, and release pipeline for the Artie robotics platform."
 readme = "README.md"
