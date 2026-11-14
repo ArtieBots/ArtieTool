@@ -155,10 +155,6 @@ def clean():
 def default_build_location():
     """
     Get the default build (artifacts) location, creating it if it does not exist.
-
-    In a monorepo checkout this directory is committed (it holds a .gitkeep), but when the
-    components are separate repositories it lives in the workspace, where nothing has
-    created it yet.
     """
     location = os.path.join(workspace.artifacts_root(), "build-artifacts")
     os.makedirs(location, exist_ok=True)
@@ -222,11 +218,10 @@ def git_tag(repo: str = None) -> str:
     """
     Return the short git hash of an Artie component's checkout.
 
-    `repo`, if given, names a component - see workspace.known_repo_names(). Once the
-    components live in separate repositories they each have their own hash, so whatever
-    tags an artifact needs to say which component the artifact was built from. Passing
-    nothing keeps the historical behaviour of reading the current directory's repository,
-    which is what a single checkout of everything means.
+    `repo`, if given, names a component - see workspace.known_repo_names(). Each component
+    is its own repository with its own hash, so whatever tags an artifact needs to say
+    which component the artifact was built from. Passing nothing reads the current
+    directory's repository.
     """
     cwd = workspace.repo_path(repo) if repo else None
     try:
@@ -336,10 +331,9 @@ def replace_vars_in_string(s: str, vars_dict: dict[str, str]|argparse.Namespace|
     """
     s = str(s)
 
-    # Inside a task definition, ${REPO_ROOT} means the repository that declares the task,
-    # so a component's tasks can refer to it with a plain relative path and keep working
-    # once that component moves to its own repository. Everywhere else it is the root of
-    # this checkout, as it always was.
+    # ${REPO_ROOT} means the repository that declares the task being parsed, so that a
+    # component's tasks can refer to it with a plain relative path. It has no meaning
+    # outside a task definition, and workspace.current_repo_root() says so.
     if '${REPO_ROOT}' in s:
         s = s.replace("${REPO_ROOT}", workspace.current_repo_root())
 
@@ -351,8 +345,8 @@ def replace_vars_in_string(s: str, vars_dict: dict[str, str]|argparse.Namespace|
         s = _REPO_REF_PATTERN.sub(lambda m: workspace.repo_path(m.group("repo_name")), s)
 
     # Inside a task definition, ${GIT_TAG} is the version of the component that declares
-    # the task, since separate repositories each have their own hash. Outside one it is
-    # the current directory's repository, as before.
+    # the task, since each repository has its own hash. Outside one it is the current
+    # directory's repository.
     if '${GIT_TAG}' in s:
         s = s.replace("${GIT_TAG}", git_tag(workspace.current_repo_name()))
 
@@ -371,16 +365,6 @@ def replace_vars_in_string(s: str, vars_dict: dict[str, str]|argparse.Namespace|
             raise KeyError(f"Variable '{var_name}' not found in the provided dictionary or namespace.")
 
     return s
-
-def repo_root() -> str:
-    """
-    Return the absolute path of the root of the Artie repository.
-
-    Deprecated in favour of `workspace.repo_path(<component>)`. This only remains
-    meaningful while Artie's components all live in one repository; anything that refers
-    to a specific component should name it rather than assume a shared root.
-    """
-    return workspace.monorepo_root()
 
 def set_up_logging(args):
     """
