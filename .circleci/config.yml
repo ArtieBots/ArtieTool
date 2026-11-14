@@ -14,6 +14,13 @@ executors:
       image: ubuntu-2404:2026.05.1
     resource_class: medium
 
+  # For the PyPI release jobs. The CircleCI images carry the `circleci` agent that twine
+  # asks for the OIDC token.
+  python-executor:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: small
+
 commands:
   install:
     steps:
@@ -41,7 +48,7 @@ commands:
           name: Point the Workspace at Them
           command: |
             mkdir -p ~/.artie
-            cat > ~/.artie/config.yaml <<EOF
+            cat > ~/.artie/config.yaml \<<EOF
             workspace: $HOME
             repos:
               ardk:           { path: $HOME/ArDK }
@@ -89,7 +96,7 @@ jobs:
           name: Discover Every Component's Tasks
           command: |
             artie-tool workspace status
-            python3 - <<'PY'
+            python3 - \<<'PY'
             from artietool.infrastructure import task_importer as ti
             total = 0
             for kind in ti.TASK_KINDS:
@@ -113,8 +120,134 @@ jobs:
       - store_artifacts:
           path: artie-release.yaml
 
+  # ---- Publishing to PyPI -------------------------------------------------------------
+  #
+  # A tag v<version> publishes artietool at that version: build the sdist and wheel, upload
+  # them to TestPyPI, install them back from TestPyPI, wait for a person to approve, then
+  # upload the same files to PyPI.
+  #
+  # There are no API tokens anywhere. artietool has a trusted publisher on PyPI and TestPyPI
+  # naming this project, and twine trades CircleCI's OIDC token for a short-lived upload
+  # token. The two upload jobs run in the pypi-publish context and nothing else does; with
+  # that context set on the trusted publishers, no other job can upload. See
+  # https://github.com/ArtieBots/ArDK/blob/main/docs/contributing/publishing-to-pypi.md
+
+  build-release:
+    executor: python-executor
+    steps:
+      - checkout
+      - run:
+          name: Build the sdist and Wheel
+          command: |
+            python -m pip install --upgrade build twine
+            python -m build --outdir dist .
+            python -m twine check --strict dist/*
+      - run:
+          name: Check the Tag Matches VERSION
+          command: |
+            tag="${CIRCLE_TAG:?release jobs only run for a tag}"
+            ver="${tag#v}"
+            declared="$(tr -d '[:space:]' < VERSION)"
+            if [ "$ver" != "$declared" ]; then
+              echo "Tag $tag does not match VERSION ($declared)"
+              exit 1
+            fi
+            mkdir -p release
+            cp dist/artietool-"$ver".tar.gz dist/artietool-"$ver"-*.whl release/
+            echo "artietool" > release/PACKAGE
+            echo "$ver" > release/VERSION
+            ls -l release
+      - persist_to_workspace:
+          root: .
+          paths:
+            - release
+      - store_artifacts:
+          path: release
+
+  publish-testpypi:
+    executor: python-executor
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Upload to TestPyPI
+          # --skip-existing: this is a rehearsal, and rerunning a release whose PyPI upload
+          # failed must not trip over the files it already put on TestPyPI. The PyPI upload
+          # has no such flag, so a version that already exists there fails loudly.
+          command: |
+            python -m pip install --upgrade "twine>=6.1"
+            python -m twine upload --repository testpypi --verbose --skip-existing release/*.tar.gz release/*.whl
+
+  # Installs the release back from TestPyPI, in a job without the publishing context: a
+  # package from TestPyPI is untrusted code, and this job cannot upload anything.
+  testpypi-install-check:
+    executor: python-executor
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Install from TestPyPI
+          # Artie's own packages come from TestPyPI, everything else from PyPI. A fresh
+          # upload can take a minute or two to appear in the index, hence the retries.
+          command: |
+            pkg=$(cat release/PACKAGE)
+            ver=$(cat release/VERSION)
+            python -m venv /tmp/venv
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+              if /tmp/venv/bin/pip install --no-cache-dir                    --index-url https://test.pypi.org/simple/                    --extra-index-url https://pypi.org/simple/                    "$pkg==$ver"; then
+                break
+              fi
+              echo "Not installable yet (attempt $attempt); waiting"
+              sleep 30
+            done
+            /tmp/venv/bin/pip show "$pkg"
+            /tmp/venv/bin/pip check
+
+  publish-pypi:
+    executor: python-executor
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Upload to PyPI
+          command: |
+            python -m pip install --upgrade "twine>=6.1"
+            python -m twine upload --verbose release/*.tar.gz release/*.whl
+
 workflows:
   artietool-check:
     jobs:
       - check-tool
       - check-task-discovery
+
+  # Runs only for a release tag v<version>, which must match the VERSION file. The
+  # workflow above never runs for tags, since jobs without a tags filter do not.
+  pypi-release:
+    jobs:
+      - build-release:
+          filters: &release-tags
+            tags:
+              only: /^v\d+\.\d+\.\d+.*$/
+            branches:
+              ignore: /.*/
+      - publish-testpypi:
+          context:
+            - pypi-publish
+          filters: *release-tags
+          requires:
+            - build-release
+      - testpypi-install-check:
+          filters: *release-tags
+          requires:
+            - publish-testpypi
+      - approve-pypi:
+          type: approval
+          filters: *release-tags
+          requires:
+            - testpypi-install-check
+      - publish-pypi:
+          context:
+            - pypi-publish
+          filters: *release-tags
+          requires:
+            - approve-pypi
