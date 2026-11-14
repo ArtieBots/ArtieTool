@@ -9,7 +9,7 @@ The `get` command retrieves configuration and metadata from the Artie cluster. W
 ## Command Structure
 
 ```bash
-artie-tool.py get <module> [--json | --yaml]
+artie-tool get <module> [--json | --yaml]
 ```
 
 ### Available Modules
@@ -29,12 +29,12 @@ The `hw-config` module retrieves the complete hardware configuration for the Art
 ### Command
 
 ```bash
-artie-tool.py get hw-config [--json | --yaml]
+artie-tool get hw-config [--json | --yaml]
 ```
 
 ### JSON Output
 
-Command: `artie-tool.py get hw-config --json`
+Command: `artie-tool get hw-config --json`
 
 ```json
 {
@@ -119,7 +119,7 @@ Command: `artie-tool.py get hw-config --json`
 
 ### YAML Output
 
-Command: `artie-tool.py get hw-config --yaml`
+Command: `artie-tool get hw-config --yaml`
 
 ```yaml
 artie_type_name: artie00
@@ -172,7 +172,7 @@ sensors:
 
 ### Human-Readable Output
 
-Command: `artie-tool.py get hw-config`
+Command: `artie-tool get hw-config`
 
 ```
 HW Configuration for Artie-001:
@@ -265,9 +265,9 @@ The hardware configuration format follows the `api-version: v1` specification. F
 
 ## Related Commands
 
-- `artie-tool.py status nodes --json`: Get runtime status of SBCs/K3S nodes
-- `artie-tool.py status mcus --json`: Get runtime status of MCUs
-- `artie-tool.py status sensors --json`: Get runtime status of sensors
-- `artie-tool.py status actuators --json`: Get runtime status of actuators
+- `artie-tool status nodes --json`: Get runtime status of SBCs/K3S nodes
+- `artie-tool status mcus --json`: Get runtime status of MCUs
+- `artie-tool status sensors --json`: Get runtime status of sensors
+- `artie-tool status actuators --json`: Get runtime status of actuators
 
 The `get hw-config` command returns the static hardware configuration, while the `status` commands return dynamic runtime status information.
