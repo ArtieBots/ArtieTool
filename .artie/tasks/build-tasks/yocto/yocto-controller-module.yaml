@@ -32,7 +32,7 @@ steps:
   - job: yocto-build
     artifacts:
       - yocto-image
-    repo: https://github.com/MaxStrange/artie-controller-node.git
+    repo: https://github.com/ArtieBots/artie-controller-node.git
     repo-name: artie-controller-node
     layers:
       - poky:
