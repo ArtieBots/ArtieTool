@@ -7,12 +7,32 @@ version: 2.1
 # means: it installs from its declared dependencies, it can discover every component's
 # task definitions, and every one of those definitions still parses. A malformed task
 # file in any component is Artie Tool's problem to surface.
+#
+# This is also where the nightly whole-workspace pipeline lives (see the `nightly`
+# workflow), since Artie Tool is the one component that already knows about all the others.
+
+parameters:
+  # Set this when triggering a pipeline by hand to run the nightly workflow now - for
+  # example to fill an empty registry, since the nightly build is the one pipeline that
+  # builds every image from scratch in dependency order.
+  run-nightly:
+    type: boolean
+    default: false
 
 executors:
   small-ubuntu-executor:
     machine:
       image: ubuntu-2404:2026.05.1
     resource_class: medium
+  # For the nightly build, which builds every component's images.
+  ubuntu-executor:
+    machine:
+      image: ubuntu-2404:2026.05.1
+    resource_class: large
+  arm-executor:
+    machine:
+      image: ubuntu-2404:2026.05.1
+    resource_class: arm.medium
 
   # For the PyPI release jobs. The CircleCI images carry the `circleci` agent that twine
   # asks for the OIDC token.
@@ -59,6 +79,25 @@ commands:
               artietool:      { path: $(pwd) }
             EOF
             cat ~/.artie/config.yaml
+
+  # For the nightly jobs: everything a whole-workspace build or test needs on top of
+  # `install` and `fetch_components`.
+  nightly_setup:
+    steps:
+      - run:
+          name: Set up Docker Environment Variables
+          command: |
+            echo "export DOCKER_REPO=${DOCKER_REPO:-maxfieldstrange}" >> $BASH_ENV
+      - run:
+          name: Docker Login
+          command: |
+            echo "$DOCKERHUB_PAT" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      - run:
+          name: Export Artie Tool Arguments
+          # No --component: the nightly build covers every component. No --fail-fast either,
+          # so that one broken component does not hide the state of the others.
+          command: |
+            echo 'export ATOOL_ARGS="--enable-error-tracing --docker-repo $DOCKER_REPO"' >> $BASH_ENV
 
 jobs:
   check-tool:
@@ -214,8 +253,114 @@ jobs:
             python -m pip install --upgrade "twine>=6.1"
             python -m twine upload --verbose release/*.tar.gz release/*.whl
 
+  # ---- Nightly whole-workspace pipeline ------------------------------------------------
+  #
+  # Every component's own pipeline builds only that component and pulls everything
+  # upstream from the registry, and nothing re-runs a downstream pipeline when an upstream
+  # one changes. This catches what those can't: it builds every component from main
+  # together, runs every component's tests against that build, and records the versions
+  # that passed as a release manifest.
+  #
+  # Same shape as the component pipelines: amd64 and arm64 build natively on their own
+  # machines (amd64 first, because the firmware builder images are amd64-only and the
+  # arm64 driver images embed the firmware it produces), then the multi-arch manifests,
+  # then the tests on arm64.
+
+  nightly-build-amd64:
+    executor: ubuntu-executor
+    steps:
+      - checkout
+      - install
+      - fetch_components
+      - nightly_setup
+      - run:
+          name: Build Every Component (amd64)
+          command: |
+            docker buildx create --use
+            artie-tool build all $ATOOL_ARGS --force-build --platforms linux/amd64
+      # The workspace is $HOME (see fetch_components), so build artifacts land here.
+      - persist_to_workspace:
+          root: ~/
+          paths:
+            - build-artifacts
+
+  nightly-build-arm64:
+    executor: arm-executor
+    steps:
+      - checkout
+      - attach_workspace:
+          at: ~/
+      - install
+      - fetch_components
+      - nightly_setup
+      - run:
+          name: Build Every Component (arm64)
+          command: |
+            docker buildx create --use
+            artie-tool build all $ATOOL_ARGS --force-build --platforms linux/arm64
+      - store_artifacts:
+          path: ~/build-artifacts
+
+  nightly-assemble-manifests:
+    executor: small-ubuntu-executor
+    steps:
+      - checkout
+      - install
+      - fetch_components
+      - nightly_setup
+      - run:
+          name: Assemble Multi-Arch Manifests
+          command: |
+            artie-tool build all $ATOOL_ARGS --manifests-only
+
+  nightly-test:
+    parameters:
+      suite:
+        type: string
+      timeout-s:
+        type: integer
+    executor: arm-executor
+    steps:
+      - checkout
+      - attach_workspace:
+          at: ~/
+      - install
+      - fetch_components
+      - nightly_setup
+      - run:
+          name: Run Every Component's << parameters.suite >> Tests
+          command: |
+            artie-tool test all-<< parameters.suite >> $ATOOL_ARGS --docker-logs --nprocs 1 --output testlog-<< parameters.suite >>.txt --test-timeout-s << parameters.timeout-s >> --junit-xml junit-results/<< parameters.suite >>.xml
+          no_output_timeout: 20m
+      - store_test_results:
+          path: junit-results
+      - store_artifacts:
+          path: testlog-<< parameters.suite >>.txt
+
+  # Runs only once every suite has passed, so the manifest it keeps is a combination of
+  # component versions known to build and test together.
+  nightly-release-manifest:
+    executor: small-ubuntu-executor
+    steps:
+      - checkout
+      - install
+      - fetch_components
+      - run:
+          name: Generate a Release Manifest
+          command: |
+            artie-tool release manifest --release "nightly-$(date -u +%Y%m%d)" --manifest-out artie-release.yaml
+            cat artie-release.yaml
+      - store_artifacts:
+          path: artie-release.yaml
+
 workflows:
+  # Every push. Not on the nightly schedule, which runs the workflow below instead.
   artietool-check:
+    when:
+      and:
+        - not:
+            equal: [ schedule, << pipeline.trigger.type >> ]
+        - not: << pipeline.parameters.run-nightly >>
     jobs:
       - check-tool
       - check-task-discovery
@@ -251,3 +396,48 @@ workflows:
           filters: *release-tags
           requires:
             - approve-pypi
+
+  # The nightly whole-workspace build and test. Runs on the project's schedule trigger
+  # (set up in the CircleCI web app, on main), or when a pipeline is triggered by hand with
+  # run-nightly set to true.
+  nightly:
+    when:
+      or:
+        - equal: [ schedule, << pipeline.trigger.type >> ]
+        - << pipeline.parameters.run-nightly >>
+    jobs:
+      - nightly-build-amd64:
+          filters: &nightly-main-only
+            branches:
+              only: main
+          context:
+            - docker-hub
+      - nightly-build-arm64:
+          filters: *nightly-main-only
+          context:
+            - docker-hub
+          requires:
+            - nightly-build-amd64
+      - nightly-assemble-manifests:
+          filters: *nightly-main-only
+          context:
+            - docker-hub
+          requires:
+            - nightly-build-arm64
+      - nightly-test:
+          name: nightly-test-<< matrix.suite >>
+          filters: *nightly-main-only
+          context:
+            - docker-hub
+          matrix:
+            parameters:
+              suite: [unit, sanity, integration]
+              timeout-s: [300]
+          requires:
+            - nightly-assemble-manifests
+      - nightly-release-manifest:
+          filters: *nightly-main-only
+          requires:
+            - nightly-test-unit
+            - nightly-test-sanity
+            - nightly-test-integration
