@@ -12,6 +12,11 @@ cli-args:
       - artie-image-dev
       - artie-image-release
     help: "The Yocto image to build for Controller Module."
+  - name: --yocto-machine
+    default: raspberrypi4-64
+    choices:
+      - raspberrypi4-64
+    help: "The board (Yocto MACHINE) to build the controller node image for. A board is supported when artie-controller-node has a conf/artie-boards/<MACHINE>.conf for it."
   - name: --repos-directory
     default: ../
     help: "The directory to clone Yocto repositories into. Relative paths are relative to the Artie repo's root. By default the repos are not cleaned up after the build."
@@ -49,12 +54,18 @@ steps:
       - meta-virtualization:
           url: https://git.yoctoproject.org/git/meta-virtualization
           tag: scarthgap
+      # The layer every Artie image shares. Tracks its default branch, like meta-splash.
+      - meta-artie:
+          url: https://github.com/ArtieBots/meta-artie.git
     setup-script:
       script-path: ./setup.sh
+      args:
+        - machine: ${YOCTO_MACHINE}
     build-cmd: |
       source poky/oe-init-build-env "$PWD"/build && bitbake ${YOCTO_IMAGE}
     post-script:
       script-path: ./create-img.sh
       args:
         - image: ${YOCTO_IMAGE}
+        - machine: ${YOCTO_MACHINE}
     binary-fname: ${YOCTO_IMAGE}.img
