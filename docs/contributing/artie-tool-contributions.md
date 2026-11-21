@@ -5,6 +5,8 @@
 This document provides guidelines and best practices for contributing changes
 to Artie Tool.
 
+The requirements for Artie Tool are in [Artie Tool Requirements](../requirements/artie-tool-requirements.md).
+
 ## Overview of Artie Tool
 
 For a good overview of Artie Tool, see [the Setting up your Development Environment Guide](https://github.com/ArtieBots/Artie/blob/main/docs/contributing/development-environment.md#working-with-artie-tool).
