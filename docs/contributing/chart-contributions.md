@@ -5,6 +5,8 @@
 This document provides guidelines and best practices for contributing
 Helm Charts to the Artie project.
 
+The requirements for the Helm Charts are in [Chart Requirements](../requirements/chart-requirements.md).
+
 ## Overview of Helm Charts
 
 The Helm Charts are the way that any Docker image ever gets deployed to a physical Artie.
