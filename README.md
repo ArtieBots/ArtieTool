@@ -6,8 +6,13 @@ Artie Tool builds, tests, flashes and deploys every Artie component. It locates 
 component through a workspace configuration rather than assuming they share a
 directory, so the components can live in separate repositories.
 
+Artie Tool isn't on PyPI yet, so install it from source, and keep the clone (it is installed
+from it in editable mode):
+
 ```bash
-pip install artietool
+git clone https://github.com/ArtieBots/ArtieTool.git
+cd ArtieTool
+pip install -r requirements.txt     # Artie Tool, plus the ArDK libraries it needs
 artie-tool workspace status   # where each component resolves to
 artie-tool workspace sync     # clone or fetch them
 artie-tool build all
