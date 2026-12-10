@@ -145,10 +145,32 @@ def build_parser() -> argparse.ArgumentParser:
 
     return parser
 
+def _preparse_workspace_args(argv=None) -> argparse.Namespace:
+    """
+    Pick the options that say where each component's checkout lives out of `argv`,
+    ignoring everything else.
+
+    Building the parser discovers every component's tasks - each task is a subcommand -
+    and discovery reads them from wherever the workspace configuration says each
+    checkout is. So the configuration has to know about --repo, --workspace and
+    --channel before the parser exists, or a run like CI's
+    `artie-tool build all --repo ardk=$(pwd) --component ardk` finds none of ArDK's
+    tasks.
+    """
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--workspace", default=None, type=str)
+    pre.add_argument("--repo", action='append', default=None)
+    pre.add_argument("--channel", default=None, type=str)
+    known, _ = pre.parse_known_args(argv)
+    return known
+
 def main():
     """
     Entry point for the `artie-tool` console script.
     """
+    # Must come before build_parser(), which discovers tasks - see the docstring.
+    workspace.config(_preparse_workspace_args())
+
     parser = build_parser()
 
     # Parse the args
