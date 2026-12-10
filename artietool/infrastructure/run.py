@@ -182,6 +182,15 @@ def _update_tasks_based_on_dependencies(args, tasks: List[task.Task], all_tasks:
     needed dependencies.
     """
     common.info("Scanning dependencies...")
+    if not tasks:
+        components = getattr(args, "component", None)
+        msg = "No tasks to run."
+        if components:
+            paths = ", ".join(f"{c}={workspace.repo_path(c)}" for c in components if c in workspace.known_repo_names())
+            msg += f" No tasks were found for --component {' '.join(components)}; looked in: {paths}. Check that the checkout is there (pass --repo <name>=<path> if it is somewhere else) and has a .artie/tasks directory."
+        common.error(msg)
+        raise ValueError(msg)
+
     updated_task_list = _recurse_dependencies(args, tasks[0], tasks[1:] if len(tasks) > 1 else [], [], all_tasks)
     return updated_task_list
 
